@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Heat Mitigation - Tamil Nadu</title>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #sidebar {
+            width: 30%;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 2px solid #ddd;
+            overflow-y: auto;
+        }
+        #map {
+            flex: 1;
+            height: 100vh;
+        }
+        h2 {
+            text-align: center;
+        }
+        .note {
+            background: #fffa90;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        /* Map Legend */
+        #legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        #legend div {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        #legend div span {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        /* Sticky Note Modal */
+        #mitigation-modal {
+            position: fixed;
+            top: 50%;
+            left: 10px; /* Position the modal towards the left side */
+            transform: translateY(-50%); /* Keep the modal vertically centered */
+            background-color: #fffa90;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            display: none;
+            max-width: 300px;
+            width: 100%;
+            z-index: 999;
+        }
+
+        #mitigation-modal h3 {
+            margin-top: 0;
+        }
+        #mitigation-modal p {
+            margin: 5px 0;
+        }
+        #mitigation-modal .close-btn {
+            background: #ff6f61;
+            color: white;
+            border: none;
+            padding: 10px 0px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        #mitigation-modal .close-btn:hover {
+            background: #ff3c2f;
+        }
+        .details {
+            font-size: 14px;
+            margin-top: 10px;
+            color: #333;
+        }
+        .details p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h2>Heat Mitigation Strategies</h2>
+        <input type="text" id="search" placeholder="Enter a district..." onkeyup="searchDistrict()">
+        <div id="mitigation-info">Hover over a district to see mitigation strategies.</div>
+        <button onclick="resetMap()">Reset Map</button>
+    </div>
+    <div id="map"></div>
+
+    <!-- Map Legend -->
+    <div id="legend">
+        <div><span style="background-color: red;"></span> Red Zone</div>
+        <div><span style="background-color: rgb(225, 89, 10);"></span> Orange Zone</div>
+        <div><span style="background-color: rgb(223, 233, 27);"></span> Yellow Zone</div>
+        <div><span style="background-color: green;"></span> Green Zone</div>
+    </div>
+
+    <!-- Sticky Note Modal -->
+    <div id="mitigation-modal">
+        <h3 id="district-name"></h3>
+        <p><strong>Mitigation:</strong> <span id="mitigation-details"></span></p>
+        <div class="details">
+            <p><strong>Goal:</strong> <span id="goal-details"></span></p>
+            <p><strong>Expected Benefits:</strong> <span id="benefits-details"></span></p>
+            <p><strong>Suggestions for Improvement:</strong> <span id="suggestions-details"></span></p>
+        </div>
+        <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+
+    <script>
+        var map = L.map('map').setView([10.8505, 78.7078], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        var heatZones = {
+            "Thiruvallur": { 
+                "coords": [13.1443, 79.8941], 
+                "zone": "red", 
+                "mitigation": "Increase tree cover.", 
+                "goal": "Reduce urban heat island effect.", 
+                "benefits": "Improved air quality, reduced temperature.", 
+                "suggestions": "Expand green spaces, promote vertical gardens." 
+            },
+            "Ramanathapuram": { 
+                "coords": [9.3716, 78.8304], 
+                "zone": "red", 
+                "mitigation": "Canopy bus stops.", 
+                "goal": "Enhance public comfort.", 
+                "benefits": "Provide shade, reduce heat exposure.", 
+                "suggestions": "Install more bus stops with green canopies." 
+            },
+            "Karaikkudi": { 
+            "coords": [10.0732, 78.7802], 
+            "zone": "yellow", 
+            "mitigation": "Increase green spaces and reflective surfaces.", 
+            "goal": "Reduce urban heat retention.", 
+            "benefits": "Lower ground temperature, improve air quality.", 
+            "suggestions": "Encourage rooftop gardens and reflective coatings on buildings." 
+            },
+
+            "Thoothukudi": { 
+                "coords": [8.7642, 78.1348], 
+                "zone": "red", 
+                "mitigation": "Reflective roofs.", 
+                "goal": "Decrease building temperatures.", 
+                "benefits": "Lower indoor temperatures, reduce AC usage.", 
+                "suggestions": "Incentivize the use of reflective materials." 
+            },
+            "Erode": { 
+                "coords": [11.3410, 77.7172], 
+                "zone": "orange", 
+                "mitigation": "Rooftop gardens.", 
+                "goal": "Utilize unused roof spaces.", 
+                "benefits": "Improve air quality, increase green spaces.", 
+                "suggestions": "Promote rooftop garden policies." 
+            },
+            "Thanjavur": { 
+                "coords": [10.7867, 79.1378], 
+                "zone": "orange", 
+                "mitigation": "Cool pavements.", 
+                "goal": "Reduce ground-level temperature.", 
+                "benefits": "Lower heat island effect in urban areas.", 
+                "suggestions": "Use heat-reflective materials for roads." 
+            },
+            "Madurai": { 
+                "coords": [9.9252, 78.1198], 
+                "zone": "orange", 
+                "mitigation": "Vertical gardening.", 
+                "goal": "Integrate greenery into city structures.", 
+                "benefits": "Increase green space and reduce temperature.", 
+                "suggestions": "Encourage vertical gardening on buildings." 
+            },
+            "Kanchipuram": { 
+                "coords": [12.8342, 79.7036], 
+                "zone": "orange", 
+                "mitigation": "Green corridors.", 
+                "goal": "Create continuous green pathways.", 
+                "benefits": "Improved biodiversity, reduced temperatures.", 
+                "suggestions": "Develop green pathways connecting parks." 
+            },
+            "Nilgiris": { 
+                "coords": [11.4916, 76.7337], 
+                "zone": "green", 
+                "mitigation": "Maintain forests.", 
+                "goal": "Preserve natural resources.", 
+                "benefits": "Conserve biodiversity, reduce temperatures.", 
+                "suggestions": "Implement more forest conservation efforts." 
+            },
+            "Coimbatore": { 
+                "coords": [11.0168, 76.9558], 
+                "zone": "green", 
+                "mitigation": "Greenhouse roofing.", 
+                "goal": "Sustainably manage buildings' heat exposure.", 
+                "benefits": "Lower temperatures, reduce AC dependence.", 
+                "suggestions": "Promote sustainable building techniques." 
+            },
+            "Theni": { 
+                "coords": [10.0104, 77.4760], 
+                "zone": "green", 
+                "mitigation": "Water conservation.", 
+                "goal": "Improve water usage efficiency.", 
+                "benefits": "Conserve water, reduce heat effects.", 
+                "suggestions": "Encourage rainwater harvesting and efficient irrigation." 
+            }
+        };
+        var colors = { "red": "red", "orange": "orange","yellow":"yellow","green": "green" };
+
+        Object.keys(heatZones).forEach(district => {
+            let zone = heatZones[district].zone;
+            let color = colors[zone];
+            let marker = L.circleMarker(heatZones[district].coords, {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.6,
+                radius: 10
+            }).addTo(map);
+
+            marker.on('mouseover', function () {
+    document.getElementById("district-name").innerText = `${district} - ${zone.toUpperCase()} Zone`;
+    document.getElementById("mitigation-details").innerText = heatZones[district].mitigation;
+    document.getElementById("goal-details").innerText = heatZones[district].goal;
+    document.getElementById("benefits-details").innerText = heatZones[district].benefits;
+    document.getElementById("suggestions-details").innerText = heatZones[district].suggestions;
+    document.getElementById("mitigation-modal").style.display = "block";
+    this.setStyle({ fillOpacity: 1, radius: 12 });
+});
+
+            marker.on('mouseout', function () {
+                // Keep the modal open until the user closes it
+                this.setStyle({ fillOpacity: 0.6, radius: 10 });
+            });
+        });
+
+        function searchDistrict() {
+            let input = document.getElementById("search").value.toLowerCase();
+            Object.keys(heatZones).forEach(district => {
+                if (district.toLowerCase().includes(input)) {
+                    map.setView(heatZones[district].coords, 10);
+                }
+            });
+        }
+
+        function closeModal() {
+            document.getElementById("mitigation-modal").style.display = "none";
+        }
+
+        function resetMap() {
+            map.setView([10.8505, 78.7078], 7);
+        }
+    </script>
+</body>
+</html>

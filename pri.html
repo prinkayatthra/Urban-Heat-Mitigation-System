@@ -1,0 +1,46 @@
+# Dictionary to store temperature data for each location (example dataset)
+location_temperature_data = {
+    "Abiramam": 33,
+    "Acharapakkam": 34,
+    "Achipatti": 32,
+    "Adaikkakuzhi": 30,
+    "Adikaratti": 28,
+    "Chennai": 35,
+    "Coimbatore": 34,
+    "Ooty": 20,
+    "Madurai": 33,
+    "Kodaikanal": 22,
+    "Salem": 33,
+    "Dindigul": 32,
+    "Mettupalayam": 27,
+    # Add other locations here...
+}
+
+# Define temperature zones based on temperature values
+def get_temperature_zone(temp):
+    if temp > 35:
+        return "Red Zone", "High temperature, implement urban greening, water conservation, cool roofs, and public awareness."
+    elif 30 <= temp <= 35:
+        return "Orange Zone", "Moderate temperature, implement smart irrigation, green spaces, and energy-efficient infrastructure."
+    elif 25 <= temp < 30:
+        return "Yellow Zone", "Mild temperature, focus on sustainable agriculture, efficient cooling methods, and water management."
+    else:
+        return "Green Zone", "Low temperature, ensure proper heating, protect ecosystems, and use energy-efficient heating systems."
+
+# Function to display the zone and mitigation ideas for a location
+def get_zone_for_location(location):
+    # Check if the location exists in the data
+    if location in location_temperature_data:
+        temp = location_temperature_data[location]
+        zone, mitigation = get_temperature_zone(temp)
+        print(f"Location: {location}")
+        print(f"Temperature: {temp}°C")
+        print(f"Zone: {zone}")
+        print(f"Mitigation Ideas: {mitigation}")
+    else:
+        print("Location not found in the dataset.")
+
+# Example usage
+location_name = input("Enter the location name: ")
+get_zone_for_location(location_name)
+s

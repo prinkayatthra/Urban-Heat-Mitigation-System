@@ -1,0 +1,42 @@
+from flask import Flask, request, render_template_string
+import pandas as pd
+
+app = Flask(__name__)
+
+# Define the route for file upload
+@app.route('/')
+def upload_form():
+    return render_template_string('''
+        <html>
+            <body>
+                <h1>Upload Excel File</h1>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="file" name="file" accept=".xlsx, .xls" />
+                    <input type="submit" value="Upload">
+                </form>
+            </body>
+        </html>
+    ''')
+
+# Route for handling the file upload
+@app.route('/', methods=['POST'])
+def handle_file_upload():
+    if 'file' not in request.files:
+        return 'No file part', 400  # Error message if no file is uploaded
+    
+    file = request.files['file']
+    
+    if file.filename == '':
+        return 'No selected file', 400  # Error message if no file is selected
+    
+    # Read the Excel file with pandas
+    df = pd.read_excel(file)
+    
+    # Print the first few rows of the data
+    print(df.head())  # Show the first few rows of the Excel file in the terminal
+
+    # Return a success message
+    return 'File uploaded and processed successfully!'
+
+if __name__ == '__main__':
+    app.run(debug=True)

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tamil Nadu Districts Map</title>
+    <!-- Include Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <!-- Include Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <!-- Include Leaflet GeoJSON -->
+    <script src="https://unpkg.com/leaflet-ajax"></script>
+    <style>
+        #map {
+            height: 600px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <h1>Tamil Nadu Districts Map</h1>
+    <div id="map"></div>
+
+    <script>
+        // Initialize the map
+        var map = L.map('map').setView([11.1271, 78.6569], 7);  // Center on Tamil Nadu with zoom level 7
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Replace with your GeoJSON file or data
+        var geojsonUrl = "path_to_your_geojson_data_for_tamil_nadu_districts.geojson";  // Example placeholder
+
+        // Function to display pop-up message when a district is clicked
+        function onEachFeature(feature, layer) {
+            layer.on({
+                click: function (e) {
+                    alert("Hi, this is " + feature.properties.name);  // Assuming name is the district name in GeoJSON properties
+                }
+            });
+        }
+
+        // Add GeoJSON data to the map and bind the click event
+        L.geoJSON.ajax(geojsonUrl, {
+            onEachFeature: onEachFeature
+        }).addTo(map);
+
+        // Add click event to display coordinates when any location on the map is clicked
+        map.on('click', function (e) {
+            var lat = e.latlng.lat;
+            var lon = e.latlng.lng;
+            alert("You clicked on coordinates: " + lat + ", " + lon);
+        });
+    </script>
+</body>
+</html>
